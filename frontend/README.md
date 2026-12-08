@@ -1,75 +1,88 @@
-# React + TypeScript + Vite
+# TaskFlow ✨
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A full-stack task manager with AI features, built with **React + TypeScript** and **Python + FastAPI**, using the **Google Gemini API**.
 
-Currently, two official plugins are available:
+I'm building TaskFlow week by week to learn AI engineering, growing it from a to-do app into an AI agent that manages tasks through chat.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+![TaskFlow screenshot](docs/screenshot.png)
 
-## React Compiler
+## Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Task management:** add, complete and delete tasks through a REST API
+- **✨ AI task breakdown:** splits a big task into 3–6 concrete subtasks using structured output (JSON schema), with a **human-in-the-loop** review step (Add all / Dismiss)
+- **Streaming AI chat:** ask "What should I do first?" and get an answer that streams in word by word, based on your current task list
+- **Accessible UI:** labelled controls, screen-reader-only text, an ARIA progress bar and a live region for streamed replies
 
-## Expanding the ESLint configuration
+## Tech stack
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+| Layer | Tools |
+|---|---|
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Backend | Python, FastAPI, Pydantic, uv |
+| AI | Google Gemini API (`google-genai` SDK) |
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Architecture
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```mermaid
+flowchart LR
+    A[React frontend<br/>localhost:5173] -- HTTP + JSON --> B[FastAPI backend<br/>localhost:8000]
+    B -- API key + prompt --> C[Gemini API]
+    D[backend/.env<br/>secret API key] --> B
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+The browser never sees the API key: React calls the FastAPI backend, and only the backend calls Gemini.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Getting started
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### Prerequisites
+- Node.js 20+
+- [uv](https://docs.astral.sh/uv/) (Python package manager)
+- A free Gemini API key from [Google AI Studio](https://aistudio.google.com)
 
+### Backend
+```bash
+cd backend
+cp .env.example .env        # then add your GEMINI_API_KEY
+uv sync
+uv run uvicorn main:app --reload --port 8000
 ```
+API docs: http://localhost:8000/docs
+
+### Frontend
+```bash
+cd frontend
+npm install
+npm run dev
+```
+App: http://localhost:5173
+
+## API endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/tasks` | List all tasks |
+| POST | `/tasks` | Create a task |
+| PATCH | `/tasks/{id}` | Update a task's title or done status |
+| DELETE | `/tasks/{id}` | Delete a task |
+| POST | `/ai/breakdown` | Get AI-suggested subtasks for a task |
+| POST | `/ai/chat` | Stream an AI answer about your tasks |
+
+## What I learned
+
+- Building a REST API with FastAPI and validating data with Pydantic
+- Keeping API keys on the server and out of Git
+- Getting reliable structured output from an LLM with a JSON schema, and validating it anyway
+- Streaming responses end to end: Python generators → `StreamingResponse` → `ReadableStream` in React
+- Designing AI features with a human approval step
+
+## Roadmap
+
+- [x] Week 1: Task API, React UI, AI breakdown, streaming chat
+- [ ] Week 2: AI agent with **tool use**, so the assistant can create and complete tasks itself
+- [ ] Week 3: **MCP server**, so other AI tools can manage TaskFlow tasks
+- [ ] Week 4: **RAG**: create tasks from uploaded notes or job descriptions
+- [ ] Later: database storage, dashboard with charts and AI weekly summary
+
+## Notes
+
+Tasks are stored in memory for now, so they reset when the backend restarts. A database is on the roadmap.
